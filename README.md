@@ -50,6 +50,60 @@ scheduler/
 tests/test_scheduler.py    Tests for the solver and replanning
 ```
 
+```mermaid
+flowchart TD
+
+subgraph group_interface["Streamlit interface"]
+  node_streamlit_app["Streamlit app tabs<br/>[app.py]"]
+end
+
+subgraph group_planning_engine["Planning engine"]
+  node_planner["Planning replanning scoring<br/>[suggest.py]"]
+  node_csp_solver["CSP backtracking solver<br/>[csp.py]"]
+  node_availability["Free-time availability<br/>[availability.py]"]
+end
+
+subgraph group_persistence["Persistence"]
+  node_data_models["Data models<br/>[models.py]"]
+  node_storage["SQLite storage<br/>[storage.py]"]
+  node_sqlite_db[("scheduler.db database")]
+end
+
+node_user(("User"))
+
+node_user -->|"adds goals commitments"| node_streamlit_app
+node_streamlit_app -->|"loads saves data"| node_storage
+node_streamlit_app -->|"calls plan replan"| node_planner
+node_streamlit_app -->|"creates domain records"| node_data_models
+node_storage -->|"reads writes"| node_sqlite_db
+node_storage -->|"maps model dataclasses"| node_data_models
+node_planner -->|"delegates to solve"| node_csp_solver
+node_planner -->|"uses domain types"| node_data_models
+node_csp_solver -->|"requests candidate slots"| node_availability
+node_csp_solver -->|"scores slots via"| node_planner
+node_availability -->|"uses goal rules"| node_data_models
+
+click node_streamlit_app "https://github.com/samanthajuteram/the-dynamic-scheduler/blob/main/app.py"
+click node_data_models "https://github.com/samanthajuteram/the-dynamic-scheduler/blob/main/scheduler/models.py"
+click node_planner "https://github.com/samanthajuteram/the-dynamic-scheduler/blob/main/scheduler/suggest.py"
+click node_csp_solver "https://github.com/samanthajuteram/the-dynamic-scheduler/blob/main/scheduler/csp.py"
+click node_availability "https://github.com/samanthajuteram/the-dynamic-scheduler/blob/main/scheduler/availability.py"
+click node_storage "https://github.com/samanthajuteram/the-dynamic-scheduler/blob/main/scheduler/storage.py"
+
+classDef toneNeutral fill:#f8fafc,stroke:#334155,stroke-width:1.5px,color:#0f172a
+classDef toneBlue fill:#dbeafe,stroke:#2563eb,stroke-width:1.5px,color:#172554
+classDef toneAmber fill:#fef3c7,stroke:#d97706,stroke-width:1.5px,color:#78350f
+classDef toneMint fill:#dcfce7,stroke:#16a34a,stroke-width:1.5px,color:#14532d
+classDef toneRose fill:#ffe4e6,stroke:#e11d48,stroke-width:1.5px,color:#881337
+classDef toneIndigo fill:#e0e7ff,stroke:#4f46e5,stroke-width:1.5px,color:#312e81
+classDef toneTeal fill:#ccfbf1,stroke:#0f766e,stroke-width:1.5px,color:#134e4a
+class node_streamlit_app,node_user toneBlue
+class node_planner,node_csp_solver,node_availability toneAmber
+class node_data_models,node_storage,node_sqlite_db toneMint
+```
+
+Every file shares the data classes in `models.py`, so it's left out of the diagram to keep it readable.
+
 When you click **Plan a fresh week** or **Life happened, replan from now**:
 
 1. `app.py` loads your goals, commitments, sessions, and rules from `storage.py`.
